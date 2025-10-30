@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SDGs 不塑永續-淨灘</title>
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+        background: url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=80') no-repeat center center fixed;
+        background-size: cover;
+        font-family: "Microsoft JhengHei", sans-serif;
+    }
+
+    header {
+        position: fixed;
+        top: 10px;
+        left: 20px;
+        font-size: 28px;
+        font-weight: bold;
+        color: #fff;
+        text-shadow: 2px 2px 4px #000;
+    }
+
+    #scoreBoard {
+        position: fixed;
+        top: 10px;
+        right: 20px;
+        color: #fff;
+        font-size: 20px;
+        background: rgba(0,0,0,0.4);
+        padding: 10px 20px;
+        border-radius: 8px;
+    }
+
+    #gameArea {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    /* --- 垃圾 --- */
+    .trash {
+        position: absolute;
+        width: 60px;
+        cursor: pointer;
+        transition: transform 0.2s;
+        user-select: none;
+    }
+
+    .trash:hover {
+        transform: scale(1.2);
+    }
+
+    /* --- 船（上下浮動 + 左右搖晃）--- */
+    #boat {
+        position: absolute;
+        bottom: 25%;
+        left: 50%;
+        width: 200px;
+        transform: translateX(-50%);
+        pointer-events: none;
+        animation: boatMotion 5s ease-in-out infinite;
+    }
+
+    @keyframes boatMotion {
+        0% { transform: translateX(-50%) translateY(0) rotate(0deg); }
+        25% { transform: translateX(calc(-50% - 10px)) translateY(-6px) rotate(-2deg); }
+        50% { transform: translateX(-50%) translateY(0) rotate(0deg); }
+        75% { transform: translateX(calc(-50% + 10px)) translateY(6px) rotate(2deg); }
+        100% { transform: translateX(-50%) translateY(0) rotate(0deg); }
+    }
+
+    /* --- 鳥 --- */
+    .bird {
+        position: absolute;
+        top: 10%;
+        width: 60px;
+        pointer-events: none;
+        animation: flyBird 20s linear infinite;
+    }
+
+    @keyframes flyBird {
+        0% { left: -100px; transform: scaleX(1); }
+        49% { left: 100vw; transform: scaleX(1); }
+        50% { left: 100vw; transform: scaleX(-1); }
+        99% { left: -100px; transform: scaleX(-1); }
+        100% { left: -100px; transform: scaleX(1); }
+    }
+
+    /* --- 成功訊息與按鈕 --- */
+    #message {
+        position: fixed;
+        top: 45%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 48px;
+        font-weight: bold;
+        color: white;
+        text-shadow: 2px 2px 6px #000;
+        display: none;
+    }
+
+    #restartBtn {
+        position: fixed;
+        top: 60%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        padding: 15px 40px;
+        font-size: 20px;
+        background-color: #009688;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        display: none;
+        transition: background-color 0.3s;
+    }
+
+    #restartBtn:hover {
+        background-color: #00796b;
+    }
+</style>
+</head>
+<body>
+
+<header>🌊 SDGs 不塑永續－淨灘</header>
+<div id="scoreBoard">分數：<span id="score">0</span></div>
+
+<div id="gameArea">
+    <!-- 船 -->
+    <img id="boat" src="https://cdn-icons-png.flaticon.com/512/335/335009.png" alt="boat">
+
+    <!-- 鳥群 -->
+    <img class="bird" src="https://cdn-icons-png.flaticon.com/512/47/47244.png" style="animation-delay: 0s;">
+<img class="bird" src="https://cdn-icons-png.flaticon.com/512/47/47244.png" style="animation-delay: 5s; top: 18%;">
+<img class="bird" src="https://cdn-icons-png.flaticon.com/512/47/47244.png" style="animation-delay: 10s; top: 26%;">
+</div>
+
+<div id="message">任務成功！</div>
+<button id="restartBtn">重新開始</button>
+
+<script>
+const trashTypes = [
+    { src: 'https://cdn-icons-png.flaticon.com/512/1046/1046784.png', score: 5 },   // 保特瓶
+    { src: 'https://cdn-icons-png.flaticon.com/512/1046/1046857.png', score: 8 },   // 塑膠袋
+    { src: 'https://cdn-icons-png.flaticon.com/512/3081/3081970.png', score: 6 },   // 紙類
+    { src: 'https://cdn-icons-png.flaticon.com/512/992/992700.png', score: 7 },     // 保麗龍
+    { src: 'https://cdn-icons-png.flaticon.com/512/2921/2921822.png', score: 9 },   // 餐盒
+    { src: 'https://cdn-icons-png.flaticon.com/512/188/188790.png', score: 10 }     // 飲料杯
+];
+
+const totalTrash = 50;
+let score = 0;
+let collected = 0;
+let trashList = [];
+
+const gameArea = document.getElementById('gameArea');
+const scoreDisplay = document.getElementById('score');
+const message = document.getElementById('message');
+const restartBtn = document.getElementById('restartBtn');
+
+function createTrash() {
+    trashList = [];
+    for (let i = 0; i < totalTrash; i++) {
+        const type = trashTypes[Math.floor(Math.random() * trashTypes.length)];
+        const img = document.createElement('img');
+        img.src = type.src;
+        img.classList.add('trash');
+        img.dataset.score = type.score;
+
+        let x = Math.random() * (window.innerWidth - 80);
+        let y = window.innerHeight / 2 + Math.random() * (window.innerHeight / 2 - 80);
+        let rotation = Math.random() * 360;
+
+        img.style.left = `${x}px`;
+        img.style.top = `${y}px`;
+        img.style.transform = `rotate(${rotation}deg)`;
+
+        const dx = (Math.random() - 0.5) * 1.5;
+        const dy = (Math.random() - 0.5) * 1.0;
+        const rotSpeed = (Math.random() - 0.5) * 2;
+
+        trashList.push({ element: img, x, y, dx, dy, rotation, rotSpeed });
+
+        img.addEventListener('click', () => {
+            score += parseInt(img.dataset.score);
+            scoreDisplay.textContent = score;
+            img.remove();
+            collected++;
+            if (collected === totalTrash) showWinMessage();
+        });
+
+        gameArea.appendChild(img);
+    }
+}
+
+function moveTrash() {
+    for (const item of trashList) {
+        item.x += item.dx;
+        item.y += item.dy;
+        item.rotation += item.rotSpeed;
+
+        if (item.x < 0 || item.x > window.innerWidth - 80) item.dx *= -1;
+        if (item.y < window.innerHeight / 2 || item.y > window.innerHeight - 80) item.dy *= -1;
+
+        item.element.style.left = `${item.x}px`;
+        item.element.style.top = `${item.y}px`;
+        item.element.style.transform = `rotate(${item.rotation}deg)`;
+    }
+    requestAnimationFrame(moveTrash);
+}
+
+function showWinMessage() {
+    message.style.display = 'block';
+    restartBtn.style.display = 'block';
+}
+
+function restartGame() {
+    score = 0;
+    collected = 0;
+    scoreDisplay.textContent = 0;
+    message.style.display = 'none';
+    restartBtn.style.display = 'none';
+    gameArea.querySelectorAll('.trash').forEach(t => t.remove());
+    createTrash();
+}
+
+restartBtn.addEventListener('click', restartGame);
+createTrash();
+moveTrash();
+</script>
+
+</body>
+</html>
